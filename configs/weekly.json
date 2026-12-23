@@ -1,0 +1,7 @@
+{
+  "data": "item_115892_train (2).xls",
+  "folds": 8,
+  "iterations": 100,
+  "seed": 42,
+  "model": "hist"
+}
