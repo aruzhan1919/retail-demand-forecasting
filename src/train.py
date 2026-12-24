@@ -28,8 +28,10 @@ def run(config, out):
         name = f"by_{group}" if group else "overall"
         report.to_csv(out / f"{name}.csv", index=False, float_format="%.6f")
     predictions.to_csv(out / "backtest.csv", index=False, float_format="%.6f")
-    forecast(panel, dates[-1], config).drop(columns="actual").to_csv(
+    forecast(panel, dates[-1], config, out / "weekly.joblib").drop(columns="actual").to_csv(
         out / "next_week.csv", index=False, float_format="%.6f")
+    from .batch import score
+    score(sales, out / "weekly.joblib", out)
     coverage = {"observed": int(sales.tail(7*folds).count().sum()),
                 "scored": len(scored), "issued": len(predictions)}
     (out / "run.json").write_text(json.dumps({**config, **coverage}, indent=2))
@@ -54,3 +56,4 @@ if __name__ == "__main__":
                 for metric in ("mae", "rmse", "wape_pct"):
                     mlflow.log_metric(f"{row.model}_{metric}", getattr(row, metric))
             mlflow.log_artifact(str(args.out / "overall.csv"))
+            mlflow.log_artifact(str(args.out / "drift.csv"))

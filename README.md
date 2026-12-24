@@ -31,14 +31,14 @@ From the repository root with Python 3.12, run these commands in a fresh environ
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-forecast.txt
-python -m unittest discover -s tests -v
 python -m src.train
+python -m unittest discover -s tests -v
 # Optional plot refresh
 python -m pip install matplotlib
 python -m src.plot
 ```
 
-The original [sales extract](https://github.com/aruzhan1919/retail-demand-forecasting/blob/main/item_115892_train%20%282%29.xls) is CSV text despite its extension. It contains 75,290 rows from January 2013 through August 15, 2017. No Excel conversion or external joins are required. Source dataset: [Corporación Favorita Grocery Sales Forecasting](https://www.kaggle.com/competitions/favorita-grocery-sales-forecasting).
+The original [sales extract](https://github.com/aruzhan1919/retail-demand-forecasting/blob/main/item_115892_train.csv) is a CSV file. It contains 75,290 rows from January 2013 through August 15, 2017. No Excel conversion or external joins are required. Source dataset: [Corporación Favorita Grocery Sales Forecasting](https://www.kaggle.com/competitions/favorita-grocery-sales-forecasting).
 
 [Configuration](configs/weekly.json) sets the input, number of backtest weeks, boosting iterations, model and seed. The command writes [row-level forecasts](reports/backtest.csv), summary tables and a [forecast for August 16–22, 2017](reports/next_week.csv) after refitting on all available observations. That final week has no labels in this extract.
 
@@ -62,9 +62,24 @@ To rerun the original notebook, use a separate environment with the original dep
 
 ```bash
 python -m pip install -r requirements.txt
-cp 'item_115892_train (2).xls' item_115892_train.csv
 cp stores.xls stores.csv
 cp holidays_events.xls holidays_events.csv
 cp oil.xls oil.csv
 python -m jupyterlab 'unit_sales_prediction_analysis (1).ipynb'
 ```
+
+## Weekly batch inference and monitoring
+
+Training saves the final model, cutoff and reference statistics in `reports/weekly.joblib`. Use only locally trained artifacts. Run the following after training with the default configuration.
+
+```bash
+python -m src.batch item_115892_train.csv --out runs/latest
+# Alternatively, train once at build time and score in Docker
+docker build -t retail-forecast .
+mkdir -p runs/latest
+docker run --rm -v "$PWD/runs/latest:/output" retail-forecast item_115892_train.csv --out /output
+```
+
+For a new batch, supply a CSV ending on a later Tuesday with at least 28 calendar days of history. The command writes seven daily predictions per eligible store to `batch.csv`. It rejects dates before the model cutoff and never refits.
+
+[Example drift report](reports/drift.csv) compares the batch mean of each sales feature with its training mean in units of training standard deviation. It also reports the share of missing inputs. The seven-day mean shifted by −0.30 standard deviations in the example. A shift alone does not establish a change in forecast accuracy. The optional MLflow run records this report alongside the [backtest metrics](reports/overall.csv).

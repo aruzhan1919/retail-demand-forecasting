@@ -1,5 +1,5 @@
 {
-  "data": "item_115892_train (2).xls",
+  "data": "item_115892_train.csv",
   "folds": 8,
   "iterations": 100,
   "seed": 42,

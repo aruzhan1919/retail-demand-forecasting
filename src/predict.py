@@ -1,3 +1,4 @@
+import joblib
 from sklearn.ensemble import HistGradientBoostingRegressor
 from threadpoolctl import threadpool_limits
 
@@ -7,7 +8,7 @@ FEATURES = ["store", "horizon", "weekday", "month", "day", "last", "mean7",
 BASELINES = ["naive", "seasonal", "moving7"]
 
 
-def forecast(panel, origin, config):
+def forecast(panel, origin, config, artifact=None):
     train = panel.loc[(panel.date <= origin) & panel.actual.notna()]
     future = panel.loc[panel.origin == origin]
     if train.empty or future.empty:
@@ -26,6 +27,8 @@ def forecast(panel, origin, config):
     with threadpool_limits(limits=2):
         kwargs = {"categorical_feature": ["store"]} if config["model"] == "lightgbm" else {}
         model.fit(train[FEATURES], train.actual, **kwargs)
+        if artifact is not None:
+            joblib.dump((origin, model, train[FEATURES].mean(), train[FEATURES].std()), artifact)
         result = future[["origin", "date", "store", "horizon", "actual"]].copy()
         result["naive"] = future["last"]
         result["seasonal"] = future.lag7.fillna(future["last"])
