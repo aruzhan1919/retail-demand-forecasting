@@ -1,5 +1,9 @@
 # Retail demand forecasting
 
+**[Try the interactive demo ↗](https://aruzhan1919.github.io/aruzhan1919/#retail)**
+
+Choose a store and a cutoff date to compare saved weekly forecasts against observed sales and the trailing mean.
+
 How well can we forecast a week of net unit sales for Favorita item 115892 using only past sales and the calendar?
 
 A pooled gradient boosting model reduced mean absolute error by **8.1%** against the strongest baseline, a trailing seven-day mean. It won in **7 of 8 weeks**, but only **32 of 53 stores**. These are rolling backtest results for one item, not an estimate for the entire catalog.
