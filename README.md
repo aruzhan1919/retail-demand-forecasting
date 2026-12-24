@@ -4,6 +4,8 @@
 
 Choose a store and a cutoff date to compare saved weekly forecasts against observed sales and the trailing mean.
 
+[![Store 44 daily sales for August 9–15, 2017 with forecast MAE of 11.01 units and baseline MAE of 14.57](docs/demo.jpg)](https://aruzhan1919.github.io/aruzhan1919/#retail)
+
 How well can we forecast a week of net unit sales for Favorita item 115892 using only past sales and the calendar?
 
 A pooled gradient boosting model reduced mean absolute error by **8.1%** against the strongest baseline, a trailing seven-day mean. It won in **7 of 8 weeks**, but only **32 of 53 stores**. These are rolling backtest results for one item, not an estimate for the entire catalog.
@@ -26,6 +28,25 @@ The seasonal rule was the weakest by MAE. Boosting reduced its MAE by 21.9%. The
 Store 45 had the largest model MAE (18.37 units). Compare volumes and relative errors before prioritizing interventions. On July 14 the model missed by 12.12 units on average, the largest daily error. The data alone cannot establish why.
 
 Explore [store](reports/by_store.csv), [date](reports/by_date.csv), [lead time](reports/by_horizon.csv) and [weekly](reports/by_origin.csv) errors. Bias is forecast minus actual. WAPE divides total absolute error by total absolute sales, including returns in magnitude. A zero denominator yields a blank. Metrics pool individual observed rows equally.
+
+## Architecture
+
+The [training pipeline](src/train.py) uses the same [calendar and sales features](src/features.py) for historical evaluation and the final weekly model. Each forecast uses only the history available at its cutoff.
+
+```mermaid
+flowchart TD
+    A["Daily sales by store"] --> B["Weekly features at each cutoff"]
+    B --> C["Eight rolling backtests"]
+    C --> D["Forecasts and observed sales"]
+    D --> E["Interactive demo"]
+    B --> F["Fit on the final history"]
+    F --> G["weekly.joblib"]
+    G --> H["Batch prediction"]
+    I["Updated sales history"] --> H
+    H --> J["Seven-day forecasts and drift report"]
+```
+
+The demo displays saved backtest results. The [batch command](src/batch.py) scores a new week without retraining.
 
 ## Reproduce locally
 
